@@ -38,7 +38,10 @@ const API='https://script.google.com/macros/s/AKfycbzTj31G8OBcaJ81L1zm5UYwRtFBmk
 let tok=localStorage.getItem('t')||'',me=null,users=[],sts=[],msgs=[],friends=[],reps=[],resets=[],tab='dekat',radius=50,chat=null,mode='login',photo='',loc=null,timer=null;
 const $=id=>document.getElementById(id);
 function h(t,a,...k){const e=document.createElement(t);for(const x in a||{}){const v=a[x];if(x==='on')for(const n in v)e.addEventListener(n,v[n]);else if(v===true)e.setAttribute(x,'');else if(v!==false&&v!=null)e.setAttribute(x,v)}k.flat().forEach(c=>e.append(c instanceof Node?c:document.createTextNode(c??'')));return e}
-async function call(a,d){try{const r=await fetch(API,{method:'POST',body:JSON.stringify({a,t:tok,...d})});return await r.json()}catch(e){return{err:'Tidak bisa terhubung ke server.'}}}
+async function call(a,d){
+  if(API.startsWith('GANTI'))return{err:'URL Apps Script belum diisi di index.html (baris const API).'};
+  let t;try{const r=await fetch(API,{method:'POST',body:JSON.stringify({a,t:tok,...d})});t=await r.text()}catch(e){return{err:'Tidak bisa terhubung ke server. Periksa URL Apps Script dan koneksi internet.'}}
+  try{return JSON.parse(t)}catch(e){return{err:'Server tidak membalas dengan benar. Pastikan Web app di-deploy dengan akses "Anyone" dan URL berakhiran /exec.'}}}
 const R=Math.PI/180;
 function dist(a,b){const x=Math.sin((b.lat-a.lat)*R/2)**2+Math.cos(a.lat*R)*Math.cos(b.lat*R)*Math.sin((b.lng-a.lng)*R/2)**2;return 12742*Math.asin(Math.sqrt(x))}
 const fmt=d=>d<1?'< 1 km':d<10?d.toFixed(1)+' km':Math.round(d)+' km';
