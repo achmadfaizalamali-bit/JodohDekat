@@ -87,7 +87,7 @@ details summary{cursor:pointer;padding:4px 0}
 <header><b>♥ Jodoh Dekat</b><button id="out" hidden>Keluar</button></header>
 <main id="view"></main><nav id="nav" hidden></nav>
 <script>
-const API='https://script.google.com/macros/s/AKfycbznXqlc3m3oZpBfqtG7_Dd6nNWloq55xLhVKwvKmuHKa15_PfMl8qr6ESuogHetdOU/exec';
+const API='GANTI_DENGAN_URL_WEB_APP_APPS_SCRIPT';
 const DOC='.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.rtf,.odt,.zip';
 let tok=localStorage.getItem('t')||'',me=null,users=[],sts=[],msgs=[],friends=[],reps=[],resets=[],tab='dekat',radius=+(localStorage.getItem('rad')||50),gf=localStorage.getItem('gf')||'semua',
 chat=null,mode='login',avatar='',loc=null,timer=null,last='',cur=null,recStop=null,unfit=null;
@@ -105,6 +105,7 @@ const ago=t=>{const m=Math.floor((Date.now()-t)/6e4);return m<1?'baru saja':m<60
 const clock=t=>new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
 const dur=s=>{s=Math.round(s||0);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const sz=b=>b>1e6?(b/1e6).toFixed(1)+' MB':Math.max(1,Math.round((b||0)/1e3))+' KB';
+const left=t=>{const m=Math.max(0,Math.ceil((t+864e5-Date.now())/6e4));return m<60?'dalam '+m+' mnt':'dalam '+Math.ceil(m/60)+' jam'};
 const gi=g=>g==='wanita'?'♀':g==='pria'?'♂':'';
 const gl=g=>g==='wanita'?'♀ Wanita':g==='pria'?'♂ Pria':'';
 const IMG=(id,w)=>'https://drive.google.com/thumbnail?id='+id+'&sz=w'+(w||800);
@@ -138,7 +139,7 @@ async function boot(){
   if(r.err){if(r.err==='auth'){localStorage.removeItem('t');tok=''}return auth(r.err==='auth'?'':r.err)}
   apply(r);last=JSON.stringify(r);tab=me.admin?'admin':'dekat';draw();timer=setInterval(()=>refresh(),15000)
 }
-function apply(r){me=r.me;users=r.users;sts=r.sts;msgs=r.msgs;friends=r.friends||[];reps=r.reports||[];resets=r.resets||[]}
+function apply(r){me=r.me;users=r.users;sts=r.sts.filter(s=>Date.now()-s.ts<864e5);msgs=r.msgs;friends=r.friends||[];reps=r.reports||[];resets=r.resets||[]}
 async function refresh(force){
   const r=await call('data');
   if(r.err){if(r.err==='auth'){localStorage.removeItem('t');tok='';boot()}return}
@@ -188,7 +189,7 @@ function filters(){return h('div',{class:'filt'},segCtl([['semua','Semua'],['wan
   h('select',{on:{change:e=>{radius=+e.target.value;localStorage.setItem('rad',radius);drawList()}}},...[[5,'5 km'],[10,'10 km'],[25,'25 km'],[50,'50 km'],[100,'100 km'],[0,'Semua']].map(([a,b])=>{const o=h('option',{value:a},b);o.selected=a===radius;return o})))}
 function empty(l,t){l.append(h('div',{class:'empty'},t))}
 /* ---------- kartu ---------- */
-function stCard(s){const u=U(s.uid);return h('div',{class:'card'},h('div',{class:'row'},ava(u,'sm'),h('div',{class:'g'},h('b',{},u.name),h('div',{class:'mu'},ago(s.ts)+(hasLoc(me)&&hasLoc(u)&&u.id!==me.id?' · '+fmt(dist(me,u)):''))),(s.uid===me.id||me.admin)?h('button',{class:'x',on:{click:e=>{if(confirm('Hapus status ini?'))act(e.target,'delstatus',{id:s.id})}}},'Hapus'):''),
+function stCard(s){const u=U(s.uid);return h('div',{class:'card'},h('div',{class:'row'},ava(u,'sm'),h('div',{class:'g'},h('b',{},u.name),h('div',{class:'mu'},ago(s.ts)+(hasLoc(me)&&hasLoc(u)&&u.id!==me.id?' · '+fmt(dist(me,u)):'')+' · hilang '+left(s.ts))),(s.uid===me.id||me.admin)?h('button',{class:'x',on:{click:e=>{if(confirm('Hapus status ini?'))act(e.target,'delstatus',{id:s.id})}}},'Hapus'):''),
   s.fid?h('img',{class:'simg',loading:'lazy',src:IMG(s.fid,800),on:{click:()=>lightbox([s.fid],0)}}):'',s.text?h('p',{class:'st'},s.text):'')}
 function frBtn(u,after){const s=fst(u.id),f=frel(u.id),go=(e,a,d)=>act(e.target,a,d).then(()=>after&&after());
   if(s==='teman')return h('button',{class:'btn sm',disabled:true},'✓ Teman');
@@ -248,7 +249,7 @@ function statusBox(){
   b.onclick=()=>run(b,async()=>{e.textContent='';if(!t.value.trim()&&!file)return;const d={text:t.value};
     if(file){try{d.file=await imgFile(file)}catch(x){return e.textContent='Foto tidak bisa dibaca.'}}
     const r=await call('status',d);if(r.err)return e.textContent=r.err;t.value='';file=null;pv.replaceChildren();toast('Status terkirim ✓');await refresh(true)});
-  return h('div',{class:'card'},t,pv,e,h('div',{class:'row',style:'justify-content:space-between'},pick,b),h('div',{class:'mu',style:'margin-top:8px'},'Status hanya terlihat oleh teman-temanmu.'))
+  return h('div',{class:'card'},t,pv,e,h('div',{class:'row',style:'justify-content:space-between'},pick,b),h('div',{class:'mu',style:'margin-top:8px'},'Status hanya terlihat oleh teman-temanmu dan hilang otomatis setelah 24 jam.'))
 }
 /* ---------- chat ---------- */
 function msgBody(m){

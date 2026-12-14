@@ -17,6 +17,7 @@ const H = {
 const LIMIT = { image: 700000, doc: 5000000, audio: 3000000 }; // byte
 const DOC_EXT = ['pdf','doc','docx','xls','xlsx','ppt','pptx','txt','csv','rtf','odt','zip'];
 const MAX_FOTO = 5;
+const STATUS_TTL = 24 * 60 * 60 * 1000; // status hilang setelah 24 jam
 
 function sh(n) {
   let s = SS.getSheetByName(n);
@@ -119,7 +120,10 @@ function handle(d) {
     const reps = admin ? rows(sl) : [], rp = {}; reps.forEach(r => rp[pk(r.by, r.other)] = 1);
     const msgs = rows(sm).filter(m => admin ? (ADMIN_LIHAT_SEMUA || rp[pk(m.from, m.to)]) : (m.from === me.id || m.to === me.id)).slice(admin ? -1000 : -300)
       .map(m => ({ id: m.id, from: m.from, to: m.to, text: m.text, ts: +m.ts, type: m.type || 'text', fid: m.fid || '', meta: m.meta || '' }));
-    const sts = rows(ss).filter(s => admin || s.uid === me.id || ok[s.uid]).slice(-80).reverse().map(s => ({ id: s.id, uid: s.uid, text: s.text, ts: +s.ts, fid: s.fid || '' }));
+    // hapus status yang sudah lewat 24 jam (beserta fotonya)
+    const cut = Date.now() - STATUS_TTL, allSt = rows(ss);
+    allSt.filter(s => +s.ts < cut).reverse().forEach(s => { trash(s.fid); ss.deleteRow(s._r); });
+    const sts = allSt.filter(s => +s.ts >= cut && (admin || s.uid === me.id || ok[s.uid])).slice(-80).reverse().map(s => ({ id: s.id, uid: s.uid, text: s.text, ts: +s.ts, fid: s.fid || '' }));
     return { me: admin ? { id: 'admin', admin: true, name: 'Admin' } : pub(me), users: users.map(u => pub(u, admin)), sts: sts, msgs: msgs,
       friends: mine.map(f => ({ id: f.id, from: f.from, to: f.to, status: f.status })), reports: reps.map(r => pk(r.by, r.other)),
       resets: admin ? rows(sr).filter(r => r.status === 'menunggu').map(r => ({ id: r.id, email: r.email, name: (users.find(u => u.id === r.uid) || {}).name, ts: +r.ts })) : [] };
