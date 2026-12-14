@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e0446e">
+<title>Jodoh Dekat</title>
+<style>
+:root{--bg:#fff5f8;--card:#fff;--tx:#2a1a20;--mu:#8a6b75;--pk:#e0446e;--pk2:#ff7a9c;--bd:#f6dbe4;--sh:0 2px 10px rgba(224,68,110,.1)}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1014;--card:#26171d;--tx:#f7e8ed;--mu:#b894a1;--pk:#ff6b94;--pk2:#e0446e;--bd:#41262f;--sh:none}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:linear-gradient(135deg,var(--pk),var(--pk2));color:#fff;font-size:19px}
+header button{background:rgba(255,255,255,.25);border:0;color:#fff;border-radius:999px;padding:6px 14px;font:inherit;font-size:14px}
+main{max-width:600px;margin:0 auto;padding:14px 14px 96px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;border:0;background:none;color:var(--mu);padding:8px 2px;font:inherit;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+nav button i{font-style:normal;font-size:22px;line-height:1}nav button.on{color:var(--pk);font-weight:600}
+.badge{position:absolute;top:3px;left:54%;background:var(--pk);color:#fff;border-radius:999px;font-size:10px;padding:1px 6px}
+h2{font-size:17px;margin:18px 0 6px}.mu{color:var(--mu);font-size:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px;margin:10px 0;box-shadow:var(--sh)}
+.row{display:flex;gap:12px;align-items:center}.row>div{min-width:0}.row .g{flex:1}
+.av{width:58px;height:58px;border-radius:50%;object-fit:cover;background:linear-gradient(135deg,var(--bd),var(--pk2));flex:none}.av.lg{width:100px;height:100px}
+.btn{border:1px solid var(--bd);background:var(--card);color:var(--tx);min-height:42px;padding:8px 16px;border-radius:999px;font:inherit;font-size:15px;cursor:pointer}
+.btn.pri{background:linear-gradient(135deg,var(--pk),var(--pk2));color:#fff;border:0}.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}.btn:disabled{opacity:.55}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+input,textarea,select{width:100%;padding:12px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--tx);font:inherit;margin:4px 0 10px}
+input[type=checkbox]{width:20px;height:20px;margin:2px 0 0;flex:none}label{font-size:14px;color:var(--mu)}
+.chip{margin-left:auto;background:var(--bd);border-radius:999px;padding:3px 10px;font-size:13px;white-space:nowrap}
+.err{color:#d33;font-size:14px;margin:4px 0}.x{border:0;background:none;color:var(--mu);cursor:pointer;font:inherit;font-size:13px;padding:6px}
+.b{max-width:80%;padding:9px 13px;border-radius:16px 16px 16px 4px;margin:5px 0;background:var(--card);border:1px solid var(--bd);word-wrap:break-word}
+.b.me{background:linear-gradient(135deg,var(--pk),var(--pk2));color:#fff;border:0;margin-left:auto;border-radius:16px 16px 4px 16px}
+.quote{margin-top:8px;padding:8px 12px;background:var(--bg);border-radius:12px;font-size:15px}
+.auth{text-align:center;padding:10px 0}.auth h1{color:var(--pk);margin:6px 0}details summary{cursor:pointer}
+</style></head><body>
+<header><b>♥ Jodoh Dekat</b><button id="out" hidden>Keluar</button></header>
+<main id="view"></main><nav id="nav" hidden></nav>
+<script>
+const API='GANTI_DENGAN_URL_WEB_APP_APPS_SCRIPT';
+let tok=localStorage.getItem('t')||'',me=null,users=[],sts=[],msgs=[],friends=[],reps=[],resets=[],tab='dekat',radius=50,chat=null,mode='login',photo='',loc=null,timer=null;
+const $=id=>document.getElementById(id);
+function h(t,a,...k){const e=document.createElement(t);for(const x in a||{}){const v=a[x];if(x==='on')for(const n in v)e.addEventListener(n,v[n]);else if(v===true)e.setAttribute(x,'');else if(v!==false&&v!=null)e.setAttribute(x,v)}k.flat().forEach(c=>e.append(c instanceof Node?c:document.createTextNode(c??'')));return e}
+async function call(a,d){try{const r=await fetch(API,{method:'POST',body:JSON.stringify({a,t:tok,...d})});return await r.json()}catch(e){return{err:'Tidak bisa terhubung ke server.'}}}
+const R=Math.PI/180;
+function dist(a,b){const x=Math.sin((b.lat-a.lat)*R/2)**2+Math.cos(a.lat*R)*Math.cos(b.lat*R)*Math.sin((b.lng-a.lng)*R/2)**2;return 12742*Math.asin(Math.sqrt(x))}
+const fmt=d=>d<1?'< 1 km':d<10?d.toFixed(1)+' km':Math.round(d)+' km';
+const ago=t=>{const m=Math.floor((Date.now()-t)/6e4);return m<1?'baru saja':m<60?m+' mnt lalu':m<1440?Math.floor(m/60)+' jam lalu':Math.floor(m/1440)+' hari lalu'};
+const U=id=>users.find(u=>u.id===id)||{id,name:'Pengguna'};
+const ava=(u,c)=>u&&u.photo?h('img',{class:'av '+(c||''),src:u.photo,alt:''}):h('div',{class:'av '+(c||'')});
+const hasLoc=u=>u&&u.lat!==''&&u.lat!=null&&u.lng!==''&&u.lng!=null;
+const frel=id=>friends.find(f=>f.from===id||f.to===id);
+const fst=id=>{const f=frel(id);return!f?'':f.status==='diterima'?'teman':f.from===me.id?'kirim':'masuk'};
+function resize(f){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const s=160,c=document.createElement('canvas');c.width=c.height=s;const m=Math.min(i.width,i.height);c.getContext('2d').drawImage(i,(i.width-m)/2,(i.height-m)/2,m,m,0,0,s,s);ok(c.toDataURL('image/jpeg',.6))};i.onerror=no;i.src=URL.createObjectURL(f)})}
+function getLoc(){return new Promise((ok,no)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>ok({lat:+p.coords.latitude.toFixed(2),lng:+p.coords.longitude.toFixed(2)}),no,{timeout:15000}):no())}
+async function run(b,fn){if(b)b.disabled=true;try{await fn()}finally{if(b)b.disabled=false}}
+async function act(b,a,d){await run(b,async()=>{const r=await call(a,d);if(r.err)alert(r.err);await refresh(true)})}
+
+async function boot(){
+  clearInterval(timer);$('out').hidden=!tok;$('out').onclick=()=>{localStorage.removeItem('t');tok='';me=null;boot()};
+  if(!tok)return auth();
+  const r=await call('data');
+  if(r.err){if(r.err==='auth'){localStorage.removeItem('t');tok=''}return auth(r.err==='auth'?'':r.err)}
+  apply(r);tab=me.admin?'admin':'dekat';chat=null;draw();timer=setInterval(()=>refresh(),15000)
+}
+function apply(r){me=r.me;users=r.users;sts=r.sts;msgs=r.msgs;friends=r.friends||[];reps=r.reports||[];resets=r.resets||[]}
+async function refresh(force){
+  const r=await call('data');if(r.err)return;apply(r);navDraw();
+  if(tab==='pesan'&&chat)return drawThread();
+  const t=document.activeElement&&document.activeElement.tagName;
+  if(force||(t!=='INPUT'&&t!=='TEXTAREA'&&t!=='SELECT'))drawList()
+}
+function auth(msg){
+  $('out').hidden=true;$('nav').hidden=true;
+  const v=$('view');v.replaceChildren(h('div',{class:'auth'},h('div',{style:'font-size:56px'},'💘'),h('h1',{},'Jodoh Dekat'),h('div',{class:'mu'},'Temukan orang di sekitarmu')),
+    h('div',{class:'row',style:'justify-content:center;gap:8px'},...[['login','Masuk'],['reg','Daftar']].map(([k,l])=>h('button',{class:'btn'+(mode===k?' pri':''),on:{click:()=>{mode=k;auth()}}},l))),
+    mode==='login'?loginForm():form(true));
+  if(msg)v.prepend(h('div',{class:'err'},msg))
+}
+function loginForm(){
+  const i=h('input',{placeholder:'Email (admin: username)',autocapitalize:'none',autocomplete:'username'}),p=h('input',{type:'password',placeholder:'Sandi',autocomplete:'current-password'}),e=h('div',{class:'err'}),b=h('button',{class:'btn pri',style:'width:100%'},'Masuk');
+  const go=()=>run(b,async()=>{e.textContent='';const r=await call('login',{id:i.value,pass:p.value});if(r.err)return e.textContent=r.err;tok=r.token;localStorage.setItem('t',tok);await boot()});
+  b.onclick=go;p.addEventListener('keydown',x=>{if(x.key==='Enter')go()});
+  return h('div',{class:'card'},h('label',{},'Email / username'),i,h('label',{},'Sandi'),p,e,b,h('div',{style:'text-align:center;margin-top:6px'},h('button',{class:'x',on:{click:forgot}},'Lupa sandi?')))
+}
+function forgot(){
+  const i=h('input',{type:'email',placeholder:'Email terdaftar'}),e=h('div',{class:'err'}),box=h('div',{}),b=h('button',{class:'btn pri',style:'width:100%'},'Kirim permintaan');
+  const chk=async()=>{const r=await call('resetcheck',{rid:localStorage.getItem('rid')});
+    if(r.err){localStorage.removeItem('rid');box.replaceChildren();return}
+    if(r.pass){localStorage.removeItem('rid');box.replaceChildren(h('div',{class:'card'},h('div',{},'Sandi baru dari admin:'),h('h2',{},r.pass),h('div',{class:'mu'},'Catat sandi ini lalu masuk. Hanya tampil sekali.')))}
+    else box.replaceChildren(h('div',{class:'mu'},'Permintaan terkirim. Menunggu admin membuat sandi baru.'),h('button',{class:'btn sm',style:'margin-top:8px',on:{click:e=>run(e.target,chk)}},'Cek lagi'))};
+  b.onclick=()=>run(b,async()=>{const r=await call('forgot',{email:i.value});if(r.err)return e.textContent=r.err;localStorage.setItem('rid',r.rid);await chk()});
+  $('view').replaceChildren(h('div',{class:'card'},h('h2',{style:'margin-top:0'},'Lupa sandi'),h('label',{},'Email'),i,e,b,h('div',{style:'text-align:center;margin-top:6px'},h('button',{class:'x',on:{click:()=>auth()}},'Kembali')),box));
+  if(localStorage.getItem('rid'))chk()
+}
+function navDraw(){
+  const inc=friends.filter(f=>f.status==='menunggu'&&f.to===me.id).length;
+  const t=me.admin?[['admin','🛡️','Admin',resets.length],['percakapan','💬','Percakapan',0]]:[['dekat','🔎','Temukan',0],['status','📝','Status',0],['pesan','💬','Pesan',0],['teman','👥','Teman',inc],['profil','👤','Profil',0]];
+  const n=$('nav');n.hidden=false;n.replaceChildren(...t.map(([k,ic,l,c])=>h('button',{class:tab===k?'on':'',on:{click:()=>{tab=k;chat=null;draw();scrollTo(0,0)}}},h('i',{},ic),l,c?h('span',{class:'badge'},c):'')))
+}
+function draw(){
+  $('out').hidden=false;navDraw();const v=$('view');v.replaceChildren();
+  if(tab==='profil')return v.append(form(false));
+  if(tab==='pesan'&&chat){const u=U(chat);
+    v.append(h('div',{class:'row'},h('button',{class:'btn sm',on:{click:()=>{chat=null;draw()}}},'←'),ava(u),h('b',{class:'g'},u.name),h('button',{class:'x',on:{click:async()=>{if(confirm('Laporkan percakapan ini ke admin?')){await call('report',{other:chat});alert('Laporan terkirim ke admin.')}}}},'🚩 Laporkan')),h('div',{id:'thr'}),composer('send','Tulis pesan…',()=>({to:chat}),()=>scrollTo(0,document.body.scrollHeight)));
+    drawThread();return setTimeout(()=>scrollTo(0,document.body.scrollHeight),60)}
+  if(tab==='status')v.append(h('div',{class:'mu'},'Status hanya terlihat oleh teman-temanmu.'),composer('status','Apa yang kamu pikirkan?'));
+  if(tab==='dekat')v.append(h('select',{on:{change:e=>{radius=+e.target.value;drawList()}}},...[[5,'5 km'],[10,'10 km'],[25,'25 km'],[50,'50 km'],[100,'100 km'],[0,'Semua jarak']].map(([a,b])=>{const o=h('option',{value:a},'Radius '+b);o.selected=a===radius;return o})));
+  v.append(h('div',{id:'list'}));drawList()
+}
+function empty(l,t){l.append(h('div',{class:'mu',style:'text-align:center;padding:24px'},t))}
+function drawThread(){const t=$('thr');if(t)t.replaceChildren(...msgs.filter(m=>m.from===chat||m.to===chat).map(m=>h('div',{class:'b'+(m.from===me.id?' me':'')},m.text)))}
+function stCard(s){const u=U(s.uid);return h('div',{class:'card'},h('div',{class:'row'},ava(u),h('div',{class:'g'},h('b',{},u.name),h('div',{class:'mu'},ago(s.ts)+(hasLoc(me)&&hasLoc(u)&&u.id!==me.id?' · '+fmt(dist(me,u)):''))),(s.uid===me.id||me.admin)?h('button',{class:'x',on:{click:e=>act(e.target,'delstatus',{id:s.id})}},'Hapus'):''),h('p',{style:'margin:10px 0 0;white-space:pre-wrap'},s.text))}
+function frBtn(u){const s=fst(u.id),f=frel(u.id);
+  if(s==='teman')return h('button',{class:'btn sm',disabled:true},'✓ Teman');
+  if(s==='kirim')return h('button',{class:'btn sm',disabled:true},'Menunggu');
+  if(s==='masuk')return h('button',{class:'btn sm pri',on:{click:e=>act(e.target,'friendok',{id:f.id})}},'Terima');
+  return h('button',{class:'btn sm pri',on:{click:e=>act(e.target,'addfriend',{to:u.id})}},'➕ Teman')}
+function drawList(){
+  const l=$('list');if(!l)return;l.replaceChildren();
+  if(tab==='pesan'&&chat)return drawThread();
+  if(tab==='dekat'){
+    if(!hasLoc(me))l.append(h('div',{class:'card'},'📍 Atur lokasimu di tab Profil agar jarak bisa dihitung.'));
+    let a=users.filter(u=>u.id!==me.id).map(u=>({u,d:hasLoc(me)&&hasLoc(u)?dist(me,u):null}));
+    if(radius)a=a.filter(x=>x.d!==null&&x.d<=radius);a.sort((x,y)=>(x.d??1e9)-(y.d??1e9));
+    if(!a.length)empty(l,'Belum ada orang dalam radius ini. Coba perbesar radius.');
+    a.forEach(({u,d})=>{const s=fst(u.id)==='teman'?sts.find(x=>x.uid===u.id):null;
+      l.append(h('div',{class:'card'},h('div',{class:'row'},ava(u),h('div',{class:'g'},h('b',{},u.name+(u.age?', '+u.age:'')),h('div',{class:'mu'},u.bio||'')),h('span',{class:'chip'},d===null?'lokasi ?':fmt(d))),
+        s?h('div',{class:'quote'},'“'+s.text+'”'):'',h('div',{class:'btns'},frBtn(u),h('button',{class:'btn sm',on:{click:()=>{chat=u.id;tab='pesan';draw()}}},'💬 Pesan'))))})}
+  if(tab==='status'){if(!sts.length)empty(l,'Belum ada status. Tambah teman untuk melihat status mereka.');sts.forEach(s=>l.append(stCard(s)))}
+  if(tab==='pesan'){
+    const p={};msgs.forEach(m=>{const o=m.from===me.id?m.to:m.from;p[o]=m});
+    const ks=Object.keys(p).sort((a,b)=>p[b].ts-p[a].ts);if(!ks.length)empty(l,'Belum ada pesan. Mulai dari tab Temukan.');
+    ks.forEach(k=>l.append(h('div',{class:'card row',style:'cursor:pointer',on:{click:()=>{chat=k;draw()}}},ava(U(k)),h('div',{class:'g'},h('b',{},U(k).name),h('div',{class:'mu',style:'overflow:hidden;text-overflow:ellipsis;white-space:nowrap'},(p[k].from===me.id?'Kamu: ':'')+p[k].text)),h('span',{class:'mu'},ago(p[k].ts)))))}
+  if(tab==='teman'){
+    const inc=friends.filter(f=>f.status==='menunggu'&&f.to===me.id),out=friends.filter(f=>f.status==='menunggu'&&f.from===me.id),ok=friends.filter(f=>f.status==='diterima');
+    const row=(f,btns)=>{const u=U(f.from===me.id?f.to:f.from);return h('div',{class:'card row'},ava(u),h('div',{class:'g'},h('b',{},u.name),h('div',{class:'mu'},u.bio||'')),btns(f,u))};
+    if(inc.length){l.append(h('h2',{},'Permintaan masuk'));inc.forEach(f=>l.append(row(f,f=>h('div',{class:'btns',style:'margin:0'},h('button',{class:'btn sm pri',on:{click:e=>act(e.target,'friendok',{id:f.id})}},'Terima'),h('button',{class:'btn sm',on:{click:e=>act(e.target,'friendrm',{id:f.id})}},'Tolak')))))}
+    l.append(h('h2',{},'Teman ('+ok.length+')'));if(!ok.length)empty(l,'Belum ada teman. Tambahkan dari tab Temukan.');
+    ok.forEach(f=>l.append(row(f,(f,u)=>h('div',{class:'btns',style:'margin:0'},h('button',{class:'btn sm',on:{click:()=>{chat=u.id;tab='pesan';draw()}}},'💬'),h('button',{class:'x',on:{click:e=>{if(confirm('Hapus teman ini?'))act(e.target,'friendrm',{id:f.id})}}},'Hapus')))));
+    if(out.length){l.append(h('h2',{},'Permintaan terkirim'));out.forEach(f=>l.append(row(f,f=>h('button',{class:'x',on:{click:e=>act(e.target,'friendrm',{id:f.id})}},'Batalkan'))))}}
+  if(tab==='percakapan'){
+    const g={};msgs.forEach(m=>{const k=[m.from,m.to].sort().join('|');(g[k]=g[k]||[]).push(m)});
+    const ks=Object.keys(g).sort((a,b)=>(reps.includes(b)-reps.includes(a))||g[b][g[b].length-1].ts-g[a][g[a].length-1].ts);
+    if(!ks.length)empty(l,'Belum ada pesan.');
+    ks.forEach(k=>{const[a,b]=k.split('|'),t=g[k];l.append(h('details',{class:'card'},h('summary',{},(reps.includes(k)?'🚩 ':'')+U(a).name+' ↔ '+U(b).name+' ('+t.length+' pesan, '+ago(t[t.length-1].ts)+')'),...t.map(m=>h('div',{class:'b'+(m.from===a?'':' me')},h('div',{style:'font-size:12px;opacity:.8'},U(m.from).name+' → '+U(m.to).name+' · '+ago(m.ts)),m.text))))})}
+  if(tab==='admin'){
+    if(resets.length){l.append(h('h2',{},'Permintaan lupa sandi ('+resets.length+')'));resets.forEach(r=>{const p=h('input',{value:Math.random().toString(36).slice(2,10)}),e=h('div',{class:'err'});
+      l.append(h('div',{class:'card'},h('b',{},r.name||'?'),h('div',{class:'mu'},r.email+' · '+ago(r.ts)),h('label',{},'Sandi baru (bisa diubah)'),p,e,h('button',{class:'btn pri',on:{click:async ev=>run(ev.target,async()=>{const x=await call('setpass',{id:r.id,pass:p.value});if(x.err)return e.textContent=x.err;await refresh(true)})}},'Setel sandi baru')))})}
+    l.append(h('h2',{},'Pengguna ('+users.length+')'));
+    users.forEach(u=>l.append(h('div',{class:'card row'},ava(u),h('div',{class:'g'},h('b',{},u.name),h('div',{class:'mu'},u.email)),h('button',{class:'x',on:{click:e=>{if(confirm('Hapus '+u.name+' beserta datanya?'))act(e.target,'deluser',{id:u.id})}}},'Hapus'))));
+    l.append(h('h2',{},'Status ('+sts.length+')'));sts.forEach(s=>l.append(stCard(s)))}
+}
+function composer(a,ph,extra,after){
+  const t=h('textarea',{rows:'2',maxlength:'500',placeholder:ph}),e=h('div',{class:'err'}),b=h('button',{class:'btn pri'},'Kirim');
+  b.onclick=()=>run(b,async()=>{const x=t.value.trim();if(!x)return;e.textContent='';const r=await call(a,{text:x,...(extra?extra():{})});if(r.err)return e.textContent=r.err;t.value='';await refresh(true);if(after)after()});
+  return h('div',{class:'card',style:'margin-top:12px'},t,e,b)
+}
+function form(reg){
+  const nm=h('input',{value:reg?'':me.name,placeholder:'Nama',maxlength:'60'}),em=h('input',{type:'email',placeholder:'email@contoh.com',autocapitalize:'none'}),pw=h('input',{type:'password',placeholder:'Sandi (min 6)'}),
+  age=h('input',{type:'number',inputmode:'numeric',value:reg?'':me.age||'',placeholder:'Umur'}),bio=h('textarea',{rows:'3',maxlength:'200',placeholder:'Tentang kamu'}),
+  cb=h('input',{type:'checkbox'}),err=h('div',{class:'err'}),lt=h('div',{class:'mu'},!reg&&hasLoc(me)?'Lokasi tersimpan (±1 km).':'Lokasi belum diatur.'),pv=h('div',{}),b=h('button',{class:'btn pri',style:'width:100%;margin-top:10px'},reg?'Daftar':'Simpan profil');
+  bio.value=reg?'':me.bio||'';photo=reg?'':me.photo||'';loc=!reg&&hasLoc(me)?{lat:me.lat,lng:me.lng}:null;pv.append(ava({photo},'lg'));
+  const f=h('input',{type:'file',accept:'image/*',on:{change:async e=>{if(e.target.files[0]){try{photo=await resize(e.target.files[0]);pv.replaceChildren(ava({photo},'lg'))}catch(x){err.textContent='Foto tidak bisa dibaca.'}}}}});
+  b.onclick=()=>run(b,async()=>{err.textContent='';
+    if(!nm.value.trim())return err.textContent='Nama wajib diisi.';
+    if(reg&&!/^\S+@\S+\.\S+$/.test(em.value.trim()))return err.textContent='Email tidak valid.';
+    if(reg&&pw.value.length<6)return err.textContent='Sandi minimal 6 karakter.';
+    if(reg&&!cb.checked)return err.textContent='Centang persetujuan dulu.';
+    const d={name:nm.value.trim(),age:age.value,bio:bio.value,photo,lat:loc?loc.lat:'',lng:loc?loc.lng:''};
+    if(reg){d.email=em.value.trim();d.pass=pw.value;d.agree=1}
+    const r=await call(reg?'register':'profile',d);if(r.err)return err.textContent=r.err;
+    if(reg){tok=r.token;localStorage.setItem('t',tok);await boot()}else{err.style.color='var(--pk)';err.textContent='Tersimpan ✓';await refresh(true)}});
+  return h('div',{class:'card'},h('label',{},'Foto profil'),pv,f,h('label',{},'Nama *'),nm,...(reg?[h('label',{},'Email *'),em,h('label',{},'Sandi *'),pw]:[]),h('label',{},'Umur'),age,h('label',{},'Bio'),bio,
+    h('button',{class:'btn sm',on:{click:async()=>{lt.textContent='Mencari lokasi…';try{loc=await getLoc();lt.textContent='Lokasi didapat (±1 km).'}catch(e){lt.textContent='Gagal. Izinkan akses lokasi di browser/aplikasi.'}}}},'📍 Gunakan lokasiku'),lt,
+    reg?h('label',{style:'display:flex;gap:10px;align-items:flex-start;margin-top:12px'},cb,'Saya setuju dengan syarat penggunaan, termasuk moderasi status dan pesan oleh admin demi keamanan.'):'',err,b)
+}
+boot();
+</script></body></html>
