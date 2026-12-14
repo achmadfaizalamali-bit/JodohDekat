@@ -34,7 +34,7 @@ input[type=checkbox]{width:20px;height:20px;margin:2px 0 0;flex:none}label{font-
 <header><b>♥ Jodoh Dekat</b><button id="out" hidden>Keluar</button></header>
 <main id="view"></main><nav id="nav" hidden></nav>
 <script>
-const API='https://script.google.com/macros/s/AKfycbzTj31G8OBcaJ81L1zm5UYwRtFBmkbGcP3RKLPW475JlHM6-G5jqlsiWrq2WpsGKFLu/exec';
+const API='https://script.google.com/macros/s/AKfycbzD4Ab6QRdr2jd8jcmHsWI30LQ4SuWeOe__GQHjJqU4tkendRZQIA9uY9PUZ4o0sTuHaA/exec';
 let tok=localStorage.getItem('t')||'',me=null,users=[],sts=[],msgs=[],friends=[],reps=[],resets=[],tab='dekat',radius=50,chat=null,mode='login',photo='',loc=null,timer=null;
 const $=id=>document.getElementById(id);
 function h(t,a,...k){const e=document.createElement(t);for(const x in a||{}){const v=a[x];if(x==='on')for(const n in v)e.addEventListener(n,v[n]);else if(v===true)e.setAttribute(x,'');else if(v!==false&&v!=null)e.setAttribute(x,v)}k.flat().forEach(c=>e.append(c instanceof Node?c:document.createTextNode(c??'')));return e}
